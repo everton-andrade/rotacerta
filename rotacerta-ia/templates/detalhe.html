@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}{{ entrega.codigo }}{% endblock %}
+{% block conteudo %}
+<a href="/">Todas as entregas</a>
+<h1>{{ entrega.codigo }}</h1>
+<section id="dados">
+    <dl>
+    {% for campo, valor in [
+        ("Status", entrega.status), ("Nota fiscal", entrega.nota_fiscal),
+        ("Pedido", entrega.pedido), ("Destinatário", entrega.destinatario),
+        ("Destino", entrega.destino), ("Origem", entrega.origem),
+        ("Peso", entrega.peso ~ " kg"), ("Volumes", entrega.volumes),
+        ("Valor da mercadoria", "R$ " ~ entrega.mercadoria),
+        ("Valor do frete", "R$ " ~ entrega.frete),
+        ("Previsão", entrega.previsao | data_br), ("Entregue em", entrega.entregue_em | data_br),
+        ("Registrada no portal", entrega.registrada_em | data_br),
+        ("Atualizada no portal", entrega.atualizada_em | data_br)
+    ] %}
+        <div><dt>{{ campo }}</dt><dd>{{ valor }}</dd></div>
+    {% endfor %}
+    </dl>
+    <h2>Histórico de ocorrências</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Data e hora</th><th>Tipo</th><th>Local</th><th>Descrição</th></tr></thead>
+        <tbody>{% for evento in entrega.ocorrencias %}
+        <tr><td>{{ evento.data | data_br }}</td><td>{{ evento.tipo }}</td>
+        <td>{{ evento.local }}</td><td>{{ evento.descricao }}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

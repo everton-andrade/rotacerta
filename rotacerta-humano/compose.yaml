@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: rotacerta
+      POSTGRES_USER: rotacerta
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copie .env.example para .env}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rotacerta", "-d", "rotacerta", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - ${ROTA_VOLUME:-dados}:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+  web:
+    build: .
+    command: uvicorn web:app --host 0.0.0.0 --port 8000 --limit-concurrency 32
+    environment: &banco
+      ROTA_FONTE: ${ROTA_FONTE:-simulada}
+      PGHOST: db
+      PGDATABASE: rotacerta
+      PGUSER: rotacerta
+      PGPASSWORD: ${POSTGRES_PASSWORD:?copie .env.example para .env}
+      PGCONNECT_TIMEOUT: 5
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:8000"
+  coletor:
+    build: .
+    command: python coletor.py
+    environment:
+      <<: *banco
+      ROTA_VOLUME: ${ROTA_VOLUME:-dados}
+      ROTA_LOGIN: ${ROTA_LOGIN:-}
+      ROTA_SENHA: ${ROTA_SENHA:-}
+      SYNC_INTERVAL: ${SYNC_INTERVAL:-15}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  dados:
+  dados-portal:

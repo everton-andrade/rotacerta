@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Entregas</h1>
+<section id="dados">
+<form action="/" method="get">
+    <label for="busca">Código de rastreio, nota fiscal ou destinatário</label>
+    <input id="busca" name="busca" type="search" maxlength="120" value="{{ busca }}">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+        <option value="">Todos</option>
+        {% for estado in estados %}
+        <option value="{{ estado.status }}" {% if status == estado.status %}selected{% endif %}>{{ estado.status }}</option>
+        {% endfor %}
+    </select>
+    <button>Aplicar</button>
+</form>
+    <p>{{ total }} entregas</p>
+    {% if entregas %}
+    <div class="scroll"><table>
+        <thead><tr><th>Rastreio</th><th>Nota fiscal</th><th>Destinatário</th><th>Destino</th><th>Status</th><th>Previsão</th></tr></thead>
+        <tbody>{% for e in entregas %}
+        <tr><td><a href="{{ request.url_for('detalhe', codigo=e.codigo).path }}">{{ e.codigo }}</a></td>
+        <td>{{ e.nota_fiscal }}</td><td>{{ e.destinatario }}</td><td>{{ e.destino }}</td>
+        <td>{{ e.status }}</td><td>{{ e.previsao | data_br }}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p>Nenhuma entrega encontrada.</p>{% endif %}
+    <nav aria-label="Paginação">
+        {% if pagina > 1 %}<a href="?busca={{ busca | urlencode }}&amp;status={{ status | urlencode }}&amp;pagina={{ pagina - 1 }}">Anterior</a>{% endif %}
+        <span>Página {{ pagina }} de {{ paginas }}</span>
+        {% if pagina < paginas %}<a href="?busca={{ busca | urlencode }}&amp;status={{ status | urlencode }}&amp;pagina={{ pagina + 1 }}">Próxima</a>{% endif %}
+    </nav>
+</section>
+{% endblock %}

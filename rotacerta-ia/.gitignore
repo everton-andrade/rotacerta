@@ -1,0 +1,14 @@
+.env
+__pycache__/
+.venv/
+.env.*
+!.env.example
+attachments/
+.codex-attachments/
+*.har
+*.dump
+*.backup
+*.zip
+*.gz
+*.pem
+*.key

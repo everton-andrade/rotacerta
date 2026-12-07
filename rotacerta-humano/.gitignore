@@ -1,0 +1,15 @@
+.env
+__pycache__/
+.mypy_cache/
+.venv/
+.env.*
+!.env.example
+attachments/
+.codex-attachments/
+*.har
+*.dump
+*.backup
+*.zip
+*.gz
+*.pem
+*.key

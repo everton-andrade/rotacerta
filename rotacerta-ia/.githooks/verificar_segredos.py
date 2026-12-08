@@ -6,6 +6,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 
+EXTENSOES = {".har", ".dump", ".backup", ".bundle", ".zip", ".gz", ".pem", ".key", ".p12", ".pfx"}
 VARIAVEIS = "ROTA_LOGIN|ROTA_SENHA|POSTGRES_PASSWORD"
 ATRIBUICAO = re.compile(rf"^[ \t]*(?:export[ \t]+)?({VARIAVEIS})[ \t]*=[ \t]*(.*?)[ \t]*$", re.M)
 REGRAS = {
@@ -31,17 +32,20 @@ def arquivo_sensivel(caminho):
     nome = caminho.name.casefold()
     return (
         (nome != ".env.example" and (nome.startswith(".env.") or nome == ".env"))
-        or caminho.suffix.casefold() in {".har", ".dump", ".backup", ".zip", ".gz", ".pem", ".key"}
+        or caminho.suffix.casefold() in EXTENSOES
         or bool({"attachments", ".codex-attachments"} & set(caminho.parts))
     )
 
 
 def verificar():
-    ambiente = Path(".env")
+    pastas = (Path("."), Path("rotacerta-ia"), Path("rotacerta-humano"))
     segredos = {
-        valor for nome, valor in atribuicoes(ambiente.read_text(encoding="utf-8"))
+        valor
+        for pasta in pastas
+        if (ambiente := pasta / ".env").is_file()
+        for _, valor in atribuicoes(ambiente.read_text(encoding="utf-8"))
         if len(valor) >= 6 and valor != "troque-esta-senha-local"
-    } if ambiente.is_file() else set()
+    }
 
     problemas = False
     for bruto in git("ls-files", "--stage", "-z").split(b"\0"):
@@ -59,7 +63,7 @@ def verificar():
         conteudo = git("cat-file", "blob", objeto.decode()).decode(errors="replace")
         motivos = [regra for regra, padrao in REGRAS.items() if padrao.search(conteudo)]
         for chave, valor in atribuicoes(conteudo):
-            if valor and (caminho.as_posix(), chave, valor) != (
+            if valor and (caminho.name, chave, valor) != (
                 ".env.example", "POSTGRES_PASSWORD", "troque-esta-senha-local",
             ):
                 motivos.append(f"{chave} preenchida")

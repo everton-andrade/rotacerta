@@ -43,7 +43,7 @@ cp -n .env.example .env
 Se já tiver clonado o repositório, atualize-o com `git pull --ff-only` na raiz. Edite o **`.env` local** e mantenha esse arquivo fora do compartilhamento de tela:
 
 ```dotenv
-POSTGRES_PASSWORD=escolha-uma-senha-local-para-o-banco
+POSTGRES_PASSWORD=
 APP_PORT=3001
 SYNC_INTERVAL=15
 ROTA_FONTE=portal
@@ -138,7 +138,29 @@ Usei IA para estruturar o protótipo, implementar o adaptador e escrever testes 
 
 O escopo concentra-se na carga, sincronização e consulta local das entregas. Os indicadores agregados do portal ficam fora da coleta. Com mais tempo, eu mediria a duração de cada etapa da carga inicial para identificar o gargalo, acrescentaria visibilidade do último ciclo bem-sucedido no painel e testaria mudanças incompatíveis de formato com respostas sanitizadas. Manteria a cadência dentro dos limites do portal.
 
-## 4. Verifique o projeto
+## 4. Segurança e proteção de credenciais
+
+- **Arquivos locais fora do Git.** O [`.gitignore`](.gitignore) protege o `.env`, capturas de rede, dumps e
+  chaves privadas. O repositório mantém os arquivos `.env.example` com valores fictícios ou vazios.
+- **Verificação antes do commit.** O [hook de pré-commit](.githooks/pre-commit) verifica o conteúdo preparado
+  no Git nas duas variantes. Ele bloqueia arquivos sensíveis, credenciais preenchidas, padrões de
+  tokens e cookies e valores reconhecidos nos arquivos locais. O aviso mostra o arquivo e a regra,
+  sem imprimir o valor detectado.
+- **Credenciais em execução.** O coletor recebe as credenciais por variáveis de ambiente. Token e
+  cookie permanecem em memória. O painel é acessível apenas pela interface local por padrão, e
+  o PostgreSQL fica na rede interna do Compose.
+
+Para ativar a verificação em cada clone, rode na **raiz do repositório**, com Python 3 disponível:
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+O hook é uma proteção local para o conteúdo preparado. Uma credencial que já entrou no histórico
+deve ser revogada ou trocada. A proteção contra push do GitHub, quando disponível para o
+repositório, pode complementar essa verificação.
+
+## 5. Verifique o projeto
 
 Na pasta `rotacerta-humano`, rode os testes a partir da imagem do coletor:
 

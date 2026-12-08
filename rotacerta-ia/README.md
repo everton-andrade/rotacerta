@@ -130,7 +130,7 @@ A interface publica a porta no próprio PC por padrão (`127.0.0.1`). O Uvicorn 
 
 ## Proteja as credenciais no Git
 
-O `.gitignore` mantém o `.env`, capturas de rede e pacotes locais fora do Git por padrão. Depois de clonar ou iniciar o repositório, ative também o hook local com Python 3:
+O `.gitignore` mantém o `.env`, capturas de rede e pacotes locais fora do Git por padrão. No repositório com as duas variantes, ative o hook pela [raiz](../README.md#4-segurança-e-proteção-de-credenciais). Se esta variante estiver em um repositório próprio, ative o hook na raiz dele com Python 3:
 
 ```sh
 git config --local core.hooksPath .githooks
@@ -150,10 +150,10 @@ Se o `.env` entrou no índice, use `git rm --cached -- .env` para parar de rastr
 
 | Versão | Código de execução | Testes Python | Soma |
 |---|---:|---:|---:|
-| `rotacerta-ia` | 7.360 | 2.199 | 9.559 |
-| `rotacerta-humano` | 10.200 | 2.671 | 12.871 |
+| `rotacerta-ia` | 7.411 | 2.199 | 9.610 |
+| `rotacerta-humano` | 10.249 | 2.671 | 12.920 |
 
-A versão compacta usa **2.840 tokens a menos (27,8%) no código de execução**. As duas
+A versão compacta usa **2.838 tokens a menos (27,7%) no código de execução**. As duas
 pastas oferecem as mesmas funções. A versão humana explicita contratos de dados, tipos,
 docstrings e responsabilidades por função. A versão compacta reduz o texto necessário
 para colocar o código no contexto de uma IA.

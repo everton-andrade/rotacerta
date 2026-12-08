@@ -10,3 +10,8 @@ attachments/
 *.sql.gz
 *.zip
 *.bundle
+.codex-attachments/
+*.pem
+*.key
+*.p12
+*.pfx

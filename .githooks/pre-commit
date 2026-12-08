@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 rotacerta-humano/.githooks/verificar_segredos.py

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 
+EXTENSOES = {".har", ".dump", ".backup", ".bundle", ".zip", ".gz", ".pem", ".key", ".p12", ".pfx"}
 VARIAVEIS = "ROTA_LOGIN|ROTA_SENHA|POSTGRES_PASSWORD"
 ATRIBUICAO = re.compile(rf"^[ \t]*(?:export[ \t]+)?({VARIAVEIS})[ \t]*=[ \t]*(.*?)[ \t]*$", re.M)
 REGRAS = {
@@ -35,18 +36,19 @@ def arquivo_sensivel(caminho: PurePosixPath) -> bool:
     nome = caminho.name.casefold()
     return (
         (nome != ".env.example" and (nome.startswith(".env.") or nome == ".env"))
-        or caminho.suffix.casefold() in {".har", ".dump", ".backup", ".zip", ".gz", ".pem", ".key"}
+        or caminho.suffix.casefold() in EXTENSOES
         or bool({"attachments", ".codex-attachments"} & set(caminho.parts))
     )
 
 
 def _segredos_locais() -> set[str]:
     """Reúna credenciais locais para comparação com os arquivos preparados."""
-    ambiente = Path(".env")
-    if not ambiente.is_file():
-        return set()
+    pastas = (Path("."), Path("rotacerta-ia"), Path("rotacerta-humano"))
     return {
-        valor for _, valor in atribuicoes(ambiente.read_text(encoding="utf-8"))
+        valor
+        for pasta in pastas
+        if (ambiente := pasta / ".env").is_file()
+        for _, valor in atribuicoes(ambiente.read_text(encoding="utf-8"))
         if len(valor) >= 6 and valor != "troque-esta-senha-local"
     }
 
@@ -56,7 +58,7 @@ def _atribuicoes_preenchidas(caminho: PurePosixPath, conteudo: str) -> list[str]
     exemplo = (".env.example", "POSTGRES_PASSWORD", "troque-esta-senha-local")
     return [
         f"{chave} preenchida" for chave, valor in atribuicoes(conteudo)
-        if valor and (caminho.as_posix(), chave, valor) != exemplo
+        if valor and (caminho.name, chave, valor) != exemplo
     ]
 
 

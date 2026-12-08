@@ -3,7 +3,6 @@
 !.env.example
 __pycache__/
 .mypy_cache/
-.venv/
 attachments/
 *.har
 *.dump

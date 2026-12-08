@@ -148,14 +148,7 @@ Se o `.env` entrou no índice, use `git rm --cached -- .env` para parar de rastr
 
 ## Verificações de qualidade
 
-Com Python 3.12 em um ambiente virtual ativo, execute:
-
-```sh
-python -m pip install -r requirements-dev.txt
-python -m flake8 *.py .githooks/verificar_segredos.py
-python -m mypy --strict *.py .githooks/verificar_segredos.py
-python -m unittest -v test_portal test_fonte_portal
-```
+Os [testes pelo Docker Compose](../README.md#4-verifique-o-projeto) usam a imagem do coletor. As ferramentas de análise da versão humana estão declaradas em `requirements-dev.txt`.
 
 O Flake8 aplica o limite de complexidade ciclomática 5, até 100 caracteres por linha e docstrings públicas no padrão PEP 257. O mypy verifica também os testes e o verificador de credenciais.
 

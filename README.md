@@ -2,9 +2,27 @@
 
 Aplicação local que sincroniza as entregas da conta autenticada da RotaCerta e permite consultar o status e o histórico pelo navegador. A [versão humana](rotacerta-humano/README.md) usa tipagem explícita, docstrings e verificações de qualidade. A [versão compacta](rotacerta-ia/README.md) oferece as mesmas funções com menos tokens. O roteiro abaixo usa a versão humana.
 
-## 1. Execute do zero no notebook
+## 1. Instale e execute do zero
 
-**Pré-requisitos:** Git, Docker Engine ou Docker Desktop em execução, Docker Compose v2, internet para baixar as imagens e acesso ao portal para testar com dados reais. O Docker instala as dependências Python durante o build. No Linux, confira se o terminal tem acesso ao Docker:
+O desafio pede uma execução com banco vazio e recomenda Docker Compose. Use o **caminho A** para a
+demonstração ou o **caminho B** para instalar Python, PostgreSQL e as dependências em um ambiente
+virtual. Faça apenas um caminho por ensaio. Ambos começam com um banco novo.
+
+### Caminho A — Docker Compose
+
+Em Ubuntu ou Debian, instale o Git e os certificados HTTPS:
+
+```sh
+sudo apt update
+sudo apt install -y git ca-certificates curl
+```
+
+Instale o Docker Engine e o plugin Docker Compose v2 pelo repositório oficial da sua distribuição.
+Siga o procedimento para configurar o repositório de pacotes e instalar `docker-compose-plugin`.
+Em uma distribuição com systemd, inicie o serviço com `sudo systemctl start docker`.
+[Ubuntu](https://docs.docker.com/engine/install/ubuntu/) · [Debian](https://docs.docker.com/engine/install/debian/) · [Outros sistemas](https://docs.docker.com/get-docker/)
+
+Confira a instalação e o acesso ao serviço:
 
 ```sh
 git --version
@@ -14,7 +32,7 @@ docker info --format '{{.ServerVersion}}'
 
 Se o último comando retornar erro de permissão no socket, no terminal do sistema tente `sudo docker info --format '{{.ServerVersion}}'`. Se funcionar, use `sudo` nos comandos Docker abaixo. Se o terminal integrado bloquear `sudo` por `no new privileges`, use o terminal do sistema para o Compose e deixe o código aberto no editor.
 
-### Configure a conta
+#### Configure a conta
 
 ```sh
 git clone https://github.com/everton-andrade/rotacerta.git
@@ -36,7 +54,7 @@ ROTA_SENHA=
 
 Preencha `ROTA_LOGIN` e `ROTA_SENHA` com a conta do portal. A senha do PostgreSQL é local e deve ser definida antes de criar o volume. Se uma senha contiver `$` ou `#`, coloque o valor entre aspas simples no `.env`.
 
-### Comprove que o banco começa vazio
+#### Comprove que o banco começa vazio
 
 Escolha um nome de projeto inédito. O exemplo usa `rotacerta-ensaio`. Use sempre o mesmo nome nos comandos de uma execução. Para repetir do zero, troque esse nome em todos eles.
 
@@ -53,11 +71,11 @@ docker compose -p rotacerta-ensaio ps
 docker compose -p rotacerta-ensaio logs -f coletor
 ```
 
-Abra [http://localhost:3001](http://localhost:3001). Se a porta estiver ocupada, ajuste `APP_PORT` no `.env` e use o novo endereço. O log `Página 1 confirmada` indica que a primeira página já foi gravada. O painel consulta o banco a cada 15 segundos, e a lista cresce à medida que as páginas são gravadas. No PC, uma carga real completa levou aproximadamente quatro horas. Na demonstração, mostre a primeira página, o crescimento da lista e a atualização que a banca provocar, conforme o acesso disponibilizado.
+Abra [http://localhost:3001](http://localhost:3001). Se a porta estiver ocupada, ajuste `APP_PORT` no `.env` e use o novo endereço. O log `Página 1 confirmada` indica que a primeira página já foi gravada. O painel consulta o banco a cada 15 segundos, e a lista cresce à medida que as páginas são gravadas. No ensaio real, uma carga completa levou aproximadamente quatro horas. Na demonstração, mostre a primeira página, o crescimento da lista e a atualização que a banca provocar, conforme o acesso disponibilizado.
 
 Para testar quando o portal estiver indisponível, use outro nome de projeto e configure `ROTA_FONTE=simulada` e `ROTA_VOLUME=dados`. A simulação confirma 24 entregas no início e 25 ao final, com uma mudança de status. O ensaio simulado valida o Docker, o banco e a interface. A validação com o portal depende do acesso da conta.
 
-### Pare, retome ou recomece
+#### Pare, retome ou recomece
 
 | Ação | Comando |
 |---|---|
@@ -67,7 +85,85 @@ Para testar quando o portal estiver indisponível, use outro nome de projeto e c
 | Remover contêineres e liberar a porta, preservando os dados | `docker compose -p rotacerta-ensaio down` |
 | Ensaiar novamente com zero entregas | Escolha outro nome em `-p` e repita a verificação de contagem. |
 
-**`down -v` remove o volume com os dados.** Para a entrevista, prefira um projeto novo. Se já houver uma instalação sincronizando com a mesma conta em outra máquina, pare o coletor dela durante o novo ensaio.
+**`down -v` remove o volume com os dados.** Para a entrevista, prefira um projeto novo. Mantenha apenas um coletor ativo por conta durante o ensaio.
+
+### Caminho B — Python com ambiente virtual e PostgreSQL local
+
+Os comandos de instalação abaixo são para **Ubuntu 24.04**, que fornece Python 3.12 e PostgreSQL 16.
+Em outro sistema, instale Python 3.12 com suporte a `venv`, PostgreSQL 16 com o cliente `psql`
+e Git antes de continuar. Se seu terminal padrão for Fish, rode `bash` primeiro para executar estes blocos.
+
+**1. Instale os programas e inicie o banco.**
+
+```sh
+sudo apt update
+sudo apt install -y git ca-certificates tzdata python3.12 python3.12-venv postgresql-16 postgresql-client-16
+sudo systemctl start postgresql
+python3.12 --version
+psql --version
+```
+
+**2. Clone e instale as dependências Python.**
+
+```sh
+git clone https://github.com/everton-andrade/rotacerta.git
+cd rotacerta/rotacerta-humano
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python -c "import fastapi, jinja2, psycopg, uvicorn; print('Imports OK')"
+python -m unittest -q
+```
+
+O arquivo `requirements.txt` instala FastAPI, Jinja2, psycopg com o pacote binário e Uvicorn,
+além das dependências transitivas. Para executar também Flake8 e mypy, use os comandos da
+seção **Verificações técnicas** no mesmo ambiente virtual.
+
+**3. Crie um usuário local e um banco vazio.**
+
+Escolha uma senha local ao ser solicitado por `createuser`. Execute esse comando uma vez para
+criar o usuário `rotacerta_ensaio`. Para um novo ensaio, mantenha esse usuário e escolha um nome
+novo de banco em `createdb` e `PGDATABASE`.
+
+```sh
+sudo -u postgres createuser --pwprompt rotacerta_ensaio
+sudo -u postgres createdb --owner=rotacerta_ensaio rotacerta_ensaio
+
+export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=rotacerta_ensaio PGDATABASE=rotacerta_ensaio
+read -rsp 'Senha do PostgreSQL local: ' PGPASSWORD
+printf '\n'
+export PGPASSWORD PGCONNECT_TIMEOUT=5
+
+psql -v ON_ERROR_STOP=1 -1 -f schema.sql
+psql -Atc "SELECT count(*) FROM entregas"
+```
+
+A consulta deve retornar **`0`**. Se a criação do banco ou a aplicação do esquema falhar,
+corrija o problema antes de iniciar o coletor. Use esse mesmo terminal para manter as variáveis.
+
+**4. Inicie a aplicação e a primeira carga.**
+
+```sh
+export ROTA_FONTE=portal ROTA_VOLUME=dados-portal SYNC_INTERVAL=15
+read -rp 'Login do portal: ' ROTA_LOGIN
+read -rsp 'Senha do portal: ' ROTA_SENHA
+printf '\n'
+export ROTA_LOGIN ROTA_SENHA
+
+(
+  python -m uvicorn web:app --host 127.0.0.1 --port 3001 --limit-concurrency 32 &
+  web_pid=$!
+  trap 'kill "$web_pid" 2>/dev/null || true' EXIT
+  python coletor.py
+)
+```
+
+Abra [http://localhost:3001](http://localhost:3001) e acompanhe a primeira página nos logs.
+Use **Ctrl+C** para parar a aplicação. O PostgreSQL permanece com os dados gravados.
+Para testar em modo simulado, crie outro banco, exporte `ROTA_FONTE=simulada` e `ROTA_VOLUME=dados`,
+e pule a leitura de login e senha. A execução direta recebe as variáveis do terminal.
+O arquivo `.env` usado pelo Compose é lido pelo próprio Compose.
 
 ## 2. Roteiro da demonstração
 
@@ -75,7 +171,7 @@ Para testar quando o portal estiver indisponível, use outro nome de projeto e c
 2. Deixe os logs visíveis ao lado do navegador e mostre a primeira página sendo confirmada.
 3. Mostre a lista paginada, filtre por status e busque por código de rastreio, nota fiscal ou destinatário.
 4. Abra uma entrega e mostre o status, as datas e as ocorrências em ordem cronológica. Quando houver uma alteração no portal, compare com o painel local pelo mesmo código.
-5. Explique como o coletor reconecta, preserva o banco e evita duplicação. Se precisar mostrar uma base cheia enquanto o ensaio inicia, identifique a instalação de reserva separadamente.
+5. Explique como o coletor reconecta, preserva o banco e evita duplicação.
 6. Antes da chamada, confirme internet, câmera, microfone e compartilhamento simultâneo do navegador e do terminal.
 
 ## 3. Perguntas da entrevista
@@ -112,9 +208,9 @@ O adaptador seleciona explicitamente os campos usados. Propriedades desconhecida
 
 ### O que foi validado e como a IA foi usada?
 
-No PC, confirmei a carga inicial comparando o total com o portal, acompanhei uma entrega passar de aguardando coleta para entregue com cinco ocorrências no painel e testei parar e retomar sem perder os dados. As duas variantes passaram nos 10 testes automatizados. A versão humana também passou no Flake8, na checagem de docstrings, no `mypy --strict` e no limite de complexidade 5. O ensaio no notebook deve confirmar o procedimento com volume vazio nessa máquina.
+No ensaio com o portal, confirmei a carga inicial comparando o total com o portal, acompanhei uma entrega passar de aguardando coleta para entregue com cinco ocorrências no painel e testei parar e retomar sem perder os dados. As duas variantes passaram nos 10 testes automatizados. A versão humana também passou no Flake8, na checagem de docstrings, no `mypy --strict` e no limite de complexidade 5.
 
-Usei IA para estruturar o protótipo, implementar o adaptador e escrever testes e documentação. Eu naveguei e conferi as requisições da conta, os dados exibidos e os logs de retomada. Por exemplo, o primeiro exemplo de listagem estava ordenado por criação. Conferi uma nova captura e confirmei que o portal também aceitava ordenação pela atualização, necessária para encontrar mudanças em entregas antigas. Outro exemplo foi a carga de quatro horas medida no PC, que corrigiu a expectativa inicial de duração.
+Usei IA para estruturar o protótipo, implementar o adaptador e escrever testes e documentação. Eu naveguei e conferi as requisições da conta, os dados exibidos e os logs de retomada. Por exemplo, o primeiro exemplo de listagem estava ordenado por criação. Conferi uma nova captura e confirmei que o portal também aceitava ordenação pela atualização, necessária para encontrar mudanças em entregas antigas. Outro exemplo foi a carga de quatro horas medida no ensaio, que corrigiu a expectativa inicial de duração.
 
 ### O que ficou de fora e o que faria com mais tempo?
 
@@ -122,9 +218,11 @@ O escopo concentra-se na carga, sincronização e consulta local das entregas. O
 
 ## 4. Verificações técnicas
 
-Na pasta `rotacerta-humano`, com Python 3.12 em um ambiente virtual:
+Na pasta `rotacerta-humano`, use o ambiente virtual criado no caminho B. Se estiver usando o Docker para executar a aplicação, instale Python 3.12 com suporte a `venv` e crie o ambiente antes destas verificações:
 
 ```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m unittest -v test_portal test_fonte_portal
 python -m flake8 *.py .githooks/verificar_segredos.py
@@ -134,27 +232,3 @@ python -m mypy --strict *.py .githooks/verificar_segredos.py
 Para conferir que o arquivo local está ignorado, rode `git check-ignore .env` nessa pasta. Antes de enviar o link, confirme que a branch `main` reúne o código e o README. Os dados reais, dumps e credenciais ficam fora do repositório público. Se as datas recebidas para o desafio já tiverem passado, confirme com a banca a janela de acesso para a demonstração.
 
 A metodologia e a [comparação de tokens](rotacerta-humano/README.md#comparação-de-tokens) ficam no README da variante.
-
-## Levar a base para outro computador
-
-Use a pasta cuja base real está atualizada. No PC de origem, com o PostgreSQL rodando:
-
-```sh
-sudo docker compose stop coletor
-sudo docker compose exec -T db pg_dump -U rotacerta -d rotacerta -Fc > ../rotacerta.dump
-sudo docker compose exec -T db pg_restore --list < ../rotacerta.dump
-```
-
-Copie o dump por um meio privado e leve o código ao notebook. Configure o `.env` local da versão escolhida para `ROTA_FONTE=portal` e `ROTA_VOLUME=dados-portal`, usando a mesma conta do portal. Em um **projeto novo de destino**, execute na pasta dessa versão, com o dump na pasta pai:
-
-```sh
-sudo docker compose -p rotacerta-notebook up -d --wait db
-sudo docker compose -p rotacerta-notebook exec -T db pg_restore \
-  -U rotacerta -d rotacerta --clean --if-exists --no-owner --no-privileges \
-  --single-transaction < ../rotacerta.dump
-sudo docker compose -p rotacerta-notebook up --build -d
-```
-
-O dump restaura as entregas e o marco de sincronização. O coletor consulta as mudanças e pode fazer uma conferência completa da listagem conforme o horário da última conferência gravada. O detalhe completo é requisitado apenas para registros ausentes ou mais recentes. Use sempre `-p rotacerta-notebook` ao gerenciar essa instalação. O comando de restauração substitui objetos no banco de destino e foi escrito para o volume novo.
-
-Se seu Docker funciona sem sudo, remova o prefixo dos comandos. O dump contém dados da empresa. Mantenha-o fora do Git e transfira-o por um meio privado. Para demonstrar uma carga do zero, use outro nome de projeto Compose, mantendo o volume restaurado como reserva.

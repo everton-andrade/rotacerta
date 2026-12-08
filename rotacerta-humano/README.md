@@ -2,6 +2,8 @@
 
 Aplicação local em Python, FastAPI, Jinja e PostgreSQL. A interface mostra as entregas e seu histórico. O coletor pode usar dados fictícios ou sincronizar as entregas da sua conta no portal.
 
+Para começar com todos os pré-requisitos e um banco vazio, siga o [guia de instalação do zero](../README.md#1-instale-e-execute-do-zero).
+
 ## Versão
 
 Esta pasta é a **rotacerta-humano**. Rode o Compose dentro dela para manter o volume, os contêineres e o arquivo `.env` independentes da outra versão. A porta configurada no modelo é **3001**. Antes de usar o modo portal, teste uma versão por vez com a sua conta para não duplicar o tráfego de sincronização.
